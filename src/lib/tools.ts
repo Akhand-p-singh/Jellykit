@@ -1,9 +1,11 @@
 export type ToolComponent =
   | "resize-kb" | "compress" | "resize" | "crop"
   | "rotate" | "convert" | "filters" | "watermark"
-  | "passport" | "form-photo" | "blur" | "round" | "exif" | "color";
+  | "passport" | "form-photo" | "blur" | "round" | "exif" | "color"
+  | "bg-remove" | "img-pdf" | "pdf-img" | "batch" | "collage" | "text"
+  | "base64" | "favicon" | "qr";
 
-export type Category = "Size & Compress" | "Photo for Forms" | "Edit" | "Convert" | "Effects";
+export type Category = "Size & Compress" | "Photo for Forms" | "Edit" | "Convert" | "Effects" | "More Tools";
 
 export type Tool = {
   slug: string;
@@ -17,7 +19,7 @@ export type Tool = {
   hidden?: boolean; // shortcut pages: not shown in the main grid
 };
 
-export const categories: Category[] = ["Size & Compress", "Photo for Forms", "Edit", "Convert", "Effects"];
+export const categories: Category[] = ["Size & Compress", "Photo for Forms", "Edit", "Convert", "Effects", "More Tools"];
 
 const kbPage = (kb: number): Tool => ({
   slug: `resize-image-to-${kb}kb`,
@@ -67,6 +69,13 @@ export const tools: Tool[] = [
     category: "Size & Compress", icon: "📐", component: "resize",
   },
   {
+    slug: "batch-image-processor",
+    name: "Batch Resize & Compress",
+    short: "Resize, compress or convert many images at once.",
+    description: "Resize, compress or convert many images in one go and download them together as a ZIP file.",
+    category: "Size & Compress", icon: "📦", component: "batch",
+  },
+  {
     slug: "passport-photo-maker",
     name: "Passport Photo Maker",
     short: "Crop to passport size and make a print sheet.",
@@ -86,6 +95,13 @@ export const tools: Tool[] = [
     short: "Set exact pixels and a KB limit in one step.",
     description: "Make a photo match a form's exact width, height and maximum file size in one step.",
     category: "Photo for Forms", icon: "📋", component: "form-photo", preset: "200x230x50",
+  },
+  {
+    slug: "background-remover",
+    name: "Background Remover",
+    short: "Cut out the person and change the background.",
+    description: "Remove the background from a photo of a person, then keep it transparent or set a white, blue or custom color.",
+    category: "Edit", icon: "🪄", component: "bg-remove",
   },
   {
     slug: "crop-image",
@@ -109,6 +125,13 @@ export const tools: Tool[] = [
     category: "Edit", icon: "🫥", component: "blur",
   },
   {
+    slug: "collage-maker",
+    name: "Collage & Join Images",
+    short: "Put images side by side, stacked or in a grid.",
+    description: "Join several images into one picture: side by side, stacked, or in a grid.",
+    category: "Edit", icon: "🧩", component: "collage",
+  },
+  {
     slug: "rounded-corners",
     name: "Rounded Corners",
     short: "Round the corners or make a circle image.",
@@ -130,11 +153,32 @@ export const tools: Tool[] = [
     category: "Convert", icon: "🔁", component: "convert",
   },
   {
+    slug: "images-to-pdf",
+    name: "Images to PDF",
+    short: "Combine photos into one PDF file.",
+    description: "Combine several photos into a single PDF, one image per page, in the order you choose.",
+    category: "Convert", icon: "📄", component: "img-pdf",
+  },
+  {
+    slug: "pdf-to-images",
+    name: "PDF to Images",
+    short: "Turn each PDF page into a JPG.",
+    description: "Convert every page of a PDF into a JPG image and download them one by one or as a ZIP.",
+    category: "Convert", icon: "🖼️", component: "pdf-img",
+  },
+  {
     slug: "image-filters",
     name: "Image Filters",
     short: "Brightness, contrast, B&W, vintage and more.",
     description: "Adjust brightness, contrast and saturation, or apply one-click filters like B&W, Vintage and Vivid.",
     category: "Effects", icon: "🎨", component: "filters",
+  },
+  {
+    slug: "add-text-to-image",
+    name: "Add Text & Meme Maker",
+    short: "Write text on the top and bottom of a photo.",
+    description: "Add bold text to the top and bottom of an image, in classic meme style or your own color.",
+    category: "Effects", icon: "🔤", component: "text",
   },
   {
     slug: "add-watermark",
@@ -149,6 +193,27 @@ export const tools: Tool[] = [
     short: "Click an image to get the color code.",
     description: "Pick any color from an image and copy its HEX or RGB code.",
     category: "Effects", icon: "🖌️", component: "color",
+  },
+  {
+    slug: "qr-code-generator",
+    name: "QR Code Maker",
+    short: "Turn a link or text into a QR code.",
+    description: "Make a QR code from any link or text, choose its colors, and download it as a PNG.",
+    category: "More Tools", icon: "🔳", component: "qr",
+  },
+  {
+    slug: "favicon-generator",
+    name: "Favicon Generator",
+    short: "Make website icons in every size.",
+    description: "Turn an image into a favicon.ico and PNG icons in all the common sizes, packed in one ZIP.",
+    category: "More Tools", icon: "⭐", component: "favicon",
+  },
+  {
+    slug: "image-to-base64",
+    name: "Image to Base64",
+    short: "Get the Base64 code of an image.",
+    description: "Convert an image to a Base64 data URL that you can paste into HTML, CSS or code.",
+    category: "More Tools", icon: "🔡", component: "base64",
   },
   ...[20, 50, 100, 200, 500].map(kbPage),
   convertPage("HEIC", "JPG", "image/jpeg"),
@@ -175,4 +240,13 @@ export const howTo: Record<ToolComponent, string[]> = {
   round: ["Upload an image.", "Move the slider to set how round the corners are.", "Download the PNG."],
   exif: ["Upload a photo.", "Click Remove hidden data.", "Download the clean copy."],
   color: ["Upload an image.", "Click any spot to pick its color.", "Copy the color code."],
+  "bg-remove": ["Upload a photo of a person.", "Click Remove background and wait (the first time takes longer).", "Pick a new background color, then download."],
+  "img-pdf": ["Add your images.", "Use the arrows to put them in order.", "Click Create PDF."],
+  "pdf-img": ["Choose a PDF file.", "Wait while each page is converted.", "Download single pages or all of them as a ZIP."],
+  batch: ["Add all your images.", "Choose the format, and a KB limit or size if you need one.", "Click Process to download a ZIP."],
+  collage: ["Add two or more images.", "Pick a layout, spacing and background color.", "Download the joined image."],
+  text: ["Upload an image.", "Type the top and bottom text and adjust the style.", "Download the result."],
+  base64: ["Upload an image.", "Click Copy data URL or Copy Base64 only.", "Paste it where you need it."],
+  favicon: ["Upload a square image or logo.", "Click Download icons.", "Unzip and use the files on your website."],
+  qr: ["Type or paste a link or text.", "Choose colors if you like.", "Download the QR code."],
 };
