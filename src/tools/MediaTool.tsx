@@ -1,8 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { FileDrop } from "@/components/FileDrop";
 import { useObjectUrl } from "@/components/Result";
-import { Button, Field, Panel, inputCls } from "@/components/ui";
+import { Button, Field, Panel, Range, inputCls } from "@/components/ui";
 import { downloadBlob, formatBytes } from "@/lib/image";
 import { ext, runFFmpeg, type Built } from "@/lib/ffmpeg";
 
@@ -12,6 +12,7 @@ type Mode = {
   input: "video" | "audio";
   output: "video" | "audio" | "image";
   multiple?: boolean;
+  trim?: boolean; // shows the start/end sliders; values are kept in seconds
   fields: FieldDef[];
   validate?: (o: Opts) => string | null;
   build: (o: Opts, names: string[], files: File[]) => Built;
@@ -29,14 +30,18 @@ function secs(s: string) {
   return parts.reduce((a, n) => a * 60 + n, 0);
 }
 
+function clock(t: number) {
+  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+}
+
 const X264 = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"];
 const AAC = ["-c:a", "aac", "-b:a", "128k"];
 const EVEN = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
 const mp3 = (rate: string) => ["-vn", "-c:a", "libmp3lame", "-b:a", rate];
 
 const START: FieldDef = { key: "start", label: "Start", def: "0:00", hint: "min:sec" };
-const END: FieldDef = { key: "end", label: "End", def: "0:30", hint: "min:sec" };
-const trimCheck = (o: Opts) => (secs(o.end) > secs(o.start) ? null : "End time must be after the start time.");
+const trimCheck = (o: Opts) =>
+  Number(o.start) >= 0 && Number(o.end) > Number(o.start) ? null : "The end must be after the start.";
 
 const MODES: Record<string, Mode> = {
   "video-compress": {
@@ -51,13 +56,13 @@ const MODES: Record<string, Mode> = {
     }),
   },
   "video-trim": {
-    input: "video", output: "video",
-    fields: [START, END],
+    input: "video", output: "video", trim: true,
+    fields: [],
     validate: trimCheck,
     build: (o, n, f) => {
       const e = ext(f[0].name);
       return {
-        args: ["-ss", String(secs(o.start)), "-to", String(secs(o.end)), "-i", n[0], "-c", "copy", "-avoid_negative_ts", "make_zero", `out.${e}`],
+        args: ["-ss", o.start, "-to", o.end, "-i", n[0], "-c", "copy", "-avoid_negative_ts", "make_zero", `out.${e}`],
         out: `out.${e}`, mime: mime(e),
       };
     },
@@ -120,11 +125,11 @@ const MODES: Record<string, Mode> = {
     }),
   },
   "audio-trim": {
-    input: "audio", output: "audio",
-    fields: [START, END],
+    input: "audio", output: "audio", trim: true,
+    fields: [],
     validate: trimCheck,
     build: (o, n) => ({
-      args: ["-ss", String(secs(o.start)), "-to", String(secs(o.end)), "-i", n[0], ...mp3("192k"), "out.mp3"],
+      args: ["-ss", o.start, "-to", o.end, "-i", n[0], ...mp3("192k"), "out.mp3"],
       out: "out.mp3", mime: mime("mp3"),
     }),
   },
@@ -171,8 +176,14 @@ const MODES: Record<string, Mode> = {
 
 export default function MediaTool({ preset }: { preset?: string }) {
   const mode = MODES[preset ?? ""] ?? MODES["video-compress"];
+  const player = useRef<HTMLMediaElement | null>(null);
+  const stopAt = useRef<number | null>(null);
   const [files, setFiles] = useState<File[]>([]);
-  const [opts, setOpts] = useState<Opts>(() => Object.fromEntries(mode.fields.map((f) => [f.key, f.def])));
+  const [opts, setOpts] = useState<Opts>(() => ({
+    ...Object.fromEntries(mode.fields.map((f) => [f.key, f.def])),
+    ...(mode.trim ? { start: "0", end: "30" } : {}),
+  }));
+  const [duration, setDuration] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState<{ blob: Blob; name: string } | null>(null);
@@ -181,11 +192,53 @@ export default function MediaTool({ preset }: { preset?: string }) {
 
   const ready = mode.multiple ? files.length >= 2 : files.length === 1;
   const totalSize = files.reduce((a, f) => a + f.size, 0);
+  const start = Number(opts.start) || 0;
+  const end = Number(opts.end) || 0;
 
   function add(list: File[]) {
     setFiles((old) => (mode.multiple ? [...old, ...list] : [list[0]]));
+    setDuration(0);
     setOut(null);
     setError(null);
+  }
+
+  function onMeta(d: number) {
+    if (!mode.trim || !Number.isFinite(d) || d <= 0) return;
+    const len = Math.floor(d * 10) / 10;
+    setDuration(len);
+    setOpts((o) => ({ ...o, start: "0", end: String(len) }));
+  }
+
+  function seek(t: number) {
+    stopAt.current = null;
+    if (player.current) player.current.currentTime = t;
+  }
+
+  function setStart(v: number) {
+    const s = Math.max(0, Math.min(v, end - 0.1));
+    setOpts((o) => ({ ...o, start: s.toFixed(1) }));
+    seek(s);
+  }
+
+  function setEnd(v: number) {
+    const e = Math.min(duration, Math.max(v, start + 0.1));
+    setOpts((o) => ({ ...o, end: e.toFixed(1) }));
+    seek(e);
+  }
+
+  function playSelection() {
+    const p = player.current;
+    if (!p) return;
+    p.currentTime = start;
+    stopAt.current = end;
+    p.play().catch(() => {});
+  }
+
+  function onTime(t: number) {
+    if (stopAt.current !== null && t >= stopAt.current) {
+      player.current?.pause();
+      stopAt.current = null;
+    }
   }
 
   async function run() {
@@ -235,21 +288,58 @@ export default function MediaTool({ preset }: { preset?: string }) {
         )}
         {!mode.multiple && files[0] && (
           <>
-            {inUrl && (mode.input === "video"
-              ? <video src={inUrl} controls className="max-h-[55vh] w-full rounded-lg bg-black" />
-              : <audio src={inUrl} controls className="w-full" />)}
+            {inUrl && (mode.input === "video" ? (
+              <video ref={(el) => { player.current = el; }} src={inUrl} controls playsInline
+                onLoadedMetadata={(e) => onMeta(e.currentTarget.duration)}
+                onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)}
+                className="max-h-[55vh] w-full rounded-lg bg-black" />
+            ) : (
+              <audio ref={(el) => { player.current = el; }} src={inUrl} controls
+                onLoadedMetadata={(e) => onMeta(e.currentTarget.duration)}
+                onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)}
+                className="w-full" />
+            ))}
             <div className="flex items-center justify-between gap-3 text-sm">
               <div className="min-w-0">
                 <p className="truncate font-medium">{files[0].name}</p>
                 <p className="text-zinc-500">{formatBytes(files[0].size)}</p>
               </div>
-              <Button variant="ghost" onClick={() => { setFiles([]); setOut(null); setError(null); }}>Change</Button>
+              <Button variant="ghost" onClick={() => { setFiles([]); setDuration(0); setOut(null); setError(null); }}>Change</Button>
             </div>
           </>
         )}
       </Panel>
 
       <Panel className="space-y-5 self-start">
+        {mode.trim && duration > 0 && (
+          <>
+            <Field label="Start" hint={clock(start)}>
+              <Range value={start} onChange={setStart} min={0} max={duration} step={0.1} />
+            </Field>
+            <Field label="End" hint={clock(end)}>
+              <Range value={end} onChange={setEnd} min={0} max={duration} step={0.1} />
+            </Field>
+            <p className="text-sm text-zinc-500">
+              Selected: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{clock(Math.max(0, end - start))}</span> of {clock(duration)}
+            </p>
+            <Button variant="ghost" className="w-full" onClick={playSelection}>▶ Play selection</Button>
+          </>
+        )}
+        {mode.trim && duration === 0 && files.length > 0 && (
+          <>
+            <p className="text-sm text-zinc-500">The length of this file couldn't be read, so type the times in seconds.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Start (sec)">
+                <input type="number" min={0} value={opts.start} onChange={(e) => setOpts({ ...opts, start: e.target.value })} className={inputCls} />
+              </Field>
+              <Field label="End (sec)">
+                <input type="number" min={0} value={opts.end} onChange={(e) => setOpts({ ...opts, end: e.target.value })} className={inputCls} />
+              </Field>
+            </div>
+          </>
+        )}
+        {mode.trim && !files.length && <p className="text-sm text-zinc-500">Choose a file and the trim sliders will appear here.</p>}
+
         {mode.fields.map((f) => (
           <Field key={f.key} label={f.label} hint={f.hint}>
             {f.options ? (
@@ -265,7 +355,7 @@ export default function MediaTool({ preset }: { preset?: string }) {
         {totalSize > 300 * 1024 * 1024 && (
           <p className="text-sm text-amber-600 dark:text-amber-400">This is a large file. It may be slow, or fail on phones.</p>
         )}
-        <Button className="w-full" disabled={!!status || !ready} onClick={run}>{status ? "Working…" : "Start"}</Button>
+        <Button className="w-full" disabled={!!status || !ready} onClick={run}>{status ? "Working…" : mode.trim ? "Trim" : "Start"}</Button>
         {status && <p className="text-sm text-zinc-500">{status} Keep this tab open.</p>}
         {error && <p className="text-sm text-red-500">{error}</p>}
         {out && outUrl && (
