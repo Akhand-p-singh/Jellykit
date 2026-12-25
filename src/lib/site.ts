@@ -1,6 +1,6 @@
 export const site = {
-  name: "PixelKit",
-  url: "https://example.com", // change to your domain
+  name: "Pixydeck",
+  url: "https://pixydeck.vercel.app",
   description:
-    "Free online image tools that run in your browser. Resize to KB, compress, crop, convert, add filters and watermarks. No uploads, no sign-up.",
+    "Free online image tools that run in your browser. Resize to KB, compress, crop, convert, passport photos, blur, filters and watermarks. No uploads, no sign-up.",
 };
