@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { Analytics } from "@vercel/analytics/react";
 import Header from "@/components/Header";
 import { site } from "@/lib/site";
 import "./globals.css";
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             © {new Date().getFullYear()} {site.name}. Every tool runs in your browser, so your images are never uploaded.
           </footer>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
