@@ -1,8 +1,9 @@
 export type ToolComponent =
   | "resize-kb" | "compress" | "resize" | "crop"
-  | "rotate" | "convert" | "filters" | "watermark";
+  | "rotate" | "convert" | "filters" | "watermark"
+  | "passport" | "form-photo" | "blur" | "round" | "exif" | "color";
 
-export type Category = "Size & Compress" | "Edit" | "Convert" | "Effects";
+export type Category = "Size & Compress" | "Photo for Forms" | "Edit" | "Convert" | "Effects";
 
 export type Tool = {
   slug: string;
@@ -13,10 +14,10 @@ export type Tool = {
   icon: string;
   component: ToolComponent;
   preset?: string;
-  hidden?: boolean; // SEO landing pages: not shown in the main grid
+  hidden?: boolean; // shortcut pages: not shown in the main grid
 };
 
-export const categories: Category[] = ["Size & Compress", "Edit", "Convert", "Effects"];
+export const categories: Category[] = ["Size & Compress", "Photo for Forms", "Edit", "Convert", "Effects"];
 
 const kbPage = (kb: number): Tool => ({
   slug: `resize-image-to-${kb}kb`,
@@ -66,6 +67,27 @@ export const tools: Tool[] = [
     category: "Size & Compress", icon: "📐", component: "resize",
   },
   {
+    slug: "passport-photo-maker",
+    name: "Passport Photo Maker",
+    short: "Crop to passport size and make a print sheet.",
+    description: "Crop a photo to passport or stamp size and lay out several copies on a 4 × 6 inch sheet, ready to print.",
+    category: "Photo for Forms", icon: "🪪", component: "passport",
+  },
+  {
+    slug: "signature-resizer",
+    name: "Signature Resizer",
+    short: "Fit a signature to exact pixels and KB.",
+    description: "Resize a scanned signature to the exact width, height and KB limit that an online form asks for.",
+    category: "Photo for Forms", icon: "✍️", component: "form-photo", preset: "140x60x20",
+  },
+  {
+    slug: "photo-for-forms",
+    name: "Photo for Forms",
+    short: "Set exact pixels and a KB limit in one step.",
+    description: "Make a photo match a form's exact width, height and maximum file size in one step.",
+    category: "Photo for Forms", icon: "📋", component: "form-photo", preset: "200x230x50",
+  },
+  {
     slug: "crop-image",
     name: "Crop Image",
     short: "Crop freely or to 1:1, 16:9, passport and more.",
@@ -78,6 +100,27 @@ export const tools: Tool[] = [
     short: "Rotate 90°, straighten, or mirror an image.",
     description: "Rotate images by 90° steps, straighten by a few degrees, or flip horizontally and vertically.",
     category: "Edit", icon: "🔄", component: "rotate",
+  },
+  {
+    slug: "blur-pixelate-image",
+    name: "Blur & Pixelate",
+    short: "Hide faces, numbers or private details.",
+    description: "Blur or pixelate parts of a photo to hide faces, ID numbers and other private details.",
+    category: "Edit", icon: "🫥", component: "blur",
+  },
+  {
+    slug: "rounded-corners",
+    name: "Rounded Corners",
+    short: "Round the corners or make a circle image.",
+    description: "Round the corners of an image, all the way up to a circle, and download it as a transparent PNG.",
+    category: "Edit", icon: "⬜", component: "round",
+  },
+  {
+    slug: "remove-exif-data",
+    name: "Remove Photo Data (EXIF)",
+    short: "Strip location and camera details from a photo.",
+    description: "Remove hidden details such as GPS location, date and phone model from a photo before you share it.",
+    category: "Edit", icon: "🧹", component: "exif",
   },
   {
     slug: "image-converter",
@@ -100,6 +143,13 @@ export const tools: Tool[] = [
     description: "Add a text watermark to protect your photos. Choose position, size, color and opacity, or tile it across the image.",
     category: "Effects", icon: "💧", component: "watermark",
   },
+  {
+    slug: "color-picker",
+    name: "Color Picker",
+    short: "Click an image to get the color code.",
+    description: "Pick any color from an image and copy its HEX or RGB code.",
+    category: "Effects", icon: "🖌️", component: "color",
+  },
   ...[20, 50, 100, 200, 500].map(kbPage),
   convertPage("HEIC", "JPG", "image/jpeg"),
   convertPage("PNG", "JPG", "image/jpeg"),
@@ -119,4 +169,10 @@ export const howTo: Record<ToolComponent, string[]> = {
   convert: ["Upload an image (HEIC works too).", "Choose JPG, PNG or WebP.", "Click Convert, then download."],
   filters: ["Upload an image.", "Pick a preset or adjust the sliders.", "Download the edited image."],
   watermark: ["Upload an image.", "Type your watermark text and choose its style and position.", "Download the watermarked image."],
+  passport: ["Upload a clear front-facing photo.", "Pick the photo size and drag the box around the face.", "Choose a print sheet or a single photo, then download."],
+  "form-photo": ["Upload your photo or scanned signature.", "Enter the width, height and KB limit from your form.", "Click Create, then download."],
+  blur: ["Upload an image.", "Drag over each area you want to hide.", "Download the result."],
+  round: ["Upload an image.", "Move the slider to set how round the corners are.", "Download the PNG."],
+  exif: ["Upload a photo.", "Click Remove hidden data.", "Download the clean copy."],
+  color: ["Upload an image.", "Click any spot to pick its color.", "Copy the color code."],
 };
