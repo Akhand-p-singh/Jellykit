@@ -29,6 +29,9 @@ const map: Record<ToolComponent, ComponentType<{ preset?: string }>> = {
   base64: dynamic(() => import("@/tools/Base64"), { ssr: false, loading: Loading }),
   favicon: dynamic(() => import("@/tools/Favicon"), { ssr: false, loading: Loading }),
   qr: dynamic(() => import("@/tools/QrCode"), { ssr: false, loading: Loading }),
+  media: dynamic(() => import("@/tools/MediaTool"), { ssr: false, loading: Loading }),
+  "video-frame": dynamic(() => import("@/tools/VideoFrame"), { ssr: false, loading: Loading }),
+  recorder: dynamic(() => import("@/tools/VoiceRecorder"), { ssr: false, loading: Loading }),
 };
 
 export default function ToolRenderer({ component, preset }: { component: ToolComponent; preset?: string }) {
