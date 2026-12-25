@@ -3,9 +3,12 @@ export type ToolComponent =
   | "rotate" | "convert" | "filters" | "watermark"
   | "passport" | "form-photo" | "blur" | "round" | "exif" | "color"
   | "bg-remove" | "img-pdf" | "pdf-img" | "batch" | "collage" | "text"
-  | "base64" | "favicon" | "qr";
+  | "base64" | "favicon" | "qr"
+  | "media" | "video-frame" | "recorder";
 
-export type Category = "Size & Compress" | "Photo for Forms" | "Edit" | "Convert" | "Effects" | "More Tools";
+export type Category =
+  | "Size & Compress" | "Photo for Forms" | "Edit" | "Convert" | "Effects"
+  | "Video" | "Audio" | "More Tools";
 
 export type Tool = {
   slug: string;
@@ -19,7 +22,9 @@ export type Tool = {
   hidden?: boolean; // shortcut pages: not shown in the main grid
 };
 
-export const categories: Category[] = ["Size & Compress", "Photo for Forms", "Edit", "Convert", "Effects", "More Tools"];
+export const categories: Category[] = [
+  "Size & Compress", "Photo for Forms", "Edit", "Convert", "Effects", "Video", "Audio", "More Tools",
+];
 
 const kbPage = (kb: number): Tool => ({
   slug: `resize-image-to-${kb}kb`,
@@ -44,6 +49,10 @@ const convertPage = (from: string, to: string, type: string): Tool => ({
   preset: type,
   hidden: true,
 });
+
+const media = (
+  slug: string, name: string, icon: string, category: "Video" | "Audio", preset: string, short: string, description: string
+): Tool => ({ slug, name, short, description, category, icon, component: "media", preset });
 
 export const tools: Tool[] = [
   {
@@ -194,6 +203,59 @@ export const tools: Tool[] = [
     description: "Pick any color from an image and copy its HEX or RGB code.",
     category: "Effects", icon: "🖌️", component: "color",
   },
+
+  media("video-compressor", "Video Compressor", "🎬", "Video", "video-compress",
+    "Make a video smaller for WhatsApp or email.",
+    "Shrink a video's file size by lowering quality or resolution, so it's easier to send and share."),
+  media("video-trimmer", "Video Trimmer", "✂️", "Video", "video-trim",
+    "Cut out the part of a video you want.",
+    "Keep only the part of a video between a start and end time. Fast, because the video isn't re-encoded."),
+  media("video-to-mp3", "Video to MP3", "🎵", "Video", "video-to-mp3",
+    "Pull the audio out of a video.",
+    "Extract the sound from a video and save it as an MP3 file."),
+  media("video-converter", "Video Converter", "🔁", "Video", "video-convert",
+    "Convert to MP4, WebM, MOV or MKV.",
+    "Convert a video to MP4, WebM, MOV or MKV."),
+  media("video-to-gif", "Video to GIF", "🎞️", "Video", "video-to-gif",
+    "Turn a short clip into a GIF.",
+    "Turn up to 20 seconds of a video into an animated GIF."),
+  media("mute-video", "Mute Video", "🔇", "Video", "video-mute",
+    "Remove the sound from a video.",
+    "Remove the audio track from a video without changing the picture quality."),
+  media("rotate-crop-resize-video", "Rotate, Crop & Resize Video", "🔄", "Video", "video-edit",
+    "Rotate, crop to a shape, or change resolution.",
+    "Rotate a video, crop it to square, tall or wide, and change its resolution."),
+  {
+    slug: "video-to-image",
+    name: "Video to Image",
+    short: "Save a frame of a video as a photo.",
+    description: "Pause a video on any moment and save that frame as a JPG photo.",
+    category: "Video", icon: "📸", component: "video-frame",
+  },
+
+  media("audio-trimmer", "Audio Trimmer & Ringtone Maker", "✂️", "Audio", "audio-trim",
+    "Cut a part of a song to make a ringtone.",
+    "Keep only the part of an audio file between a start and end time, saved as MP3. Works with video files too."),
+  media("audio-converter", "Audio Converter", "🔁", "Audio", "audio-convert",
+    "Convert to MP3, WAV, M4A or OGG.",
+    "Convert audio between MP3, WAV, M4A and OGG."),
+  media("audio-compressor", "Audio Compressor", "🗜️", "Audio", "audio-compress",
+    "Make an audio file smaller.",
+    "Reduce the size of an audio file by lowering its bitrate. Saved as MP3."),
+  media("join-audio-files", "Join Audio Files", "➕", "Audio", "audio-join",
+    "Merge several audio files into one.",
+    "Join two or more audio files, one after another, into a single MP3."),
+  media("volume-changer", "Volume Changer", "🔊", "Audio", "audio-volume",
+    "Make audio louder or quieter.",
+    "Raise or lower the volume of an audio file. Saved as MP3."),
+  {
+    slug: "voice-recorder",
+    name: "Voice Recorder",
+    short: "Record from your microphone and save it.",
+    description: "Record your voice with the microphone, listen back, and download the recording.",
+    category: "Audio", icon: "🎙️", component: "recorder",
+  },
+
   {
     slug: "qr-code-generator",
     name: "QR Code Maker",
@@ -249,4 +311,7 @@ export const howTo: Record<ToolComponent, string[]> = {
   base64: ["Upload an image.", "Click Copy data URL or Copy Base64 only.", "Paste it where you need it."],
   favicon: ["Upload a square image or logo.", "Click Download icons.", "Unzip and use the files on your website."],
   qr: ["Type or paste a link or text.", "Choose colors if you like.", "Download the QR code."],
+  media: ["Choose your file.", "Set the options on the right.", "Click Start, wait for it to finish, then download."],
+  "video-frame": ["Choose a video.", "Pause on the moment you want.", "Click Capture this frame, then download."],
+  recorder: ["Click Start recording and allow the microphone.", "Click Stop when you're done.", "Listen back, then download."],
 };
