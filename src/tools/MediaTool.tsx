@@ -1,8 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { FileDrop } from "@/components/FileDrop";
+import { TrimBar } from "@/components/TrimBar";
 import { useObjectUrl } from "@/components/Result";
-import { Button, Field, Panel, Range, inputCls } from "@/components/ui";
+import { Button, Field, Panel, inputCls } from "@/components/ui";
 import { downloadBlob, formatBytes } from "@/lib/image";
 import { ext, runFFmpeg, type Built } from "@/lib/ffmpeg";
 
@@ -12,7 +13,7 @@ type Mode = {
   input: "video" | "audio";
   output: "video" | "audio" | "image";
   multiple?: boolean;
-  trim?: boolean; // shows the start/end sliders; values are kept in seconds
+  trim?: boolean; // shows the trim timeline; values are kept in seconds
   fields: FieldDef[];
   validate?: (o: Opts) => string | null;
   build: (o: Opts, names: string[], files: File[]) => Built;
@@ -31,7 +32,7 @@ function secs(s: string) {
 }
 
 function clock(t: number) {
-  return `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+  return `${String(Math.floor(t / 60)).padStart(2, "0")}:${(t % 60).toFixed(1).padStart(4, "0")}`;
 }
 
 const X264 = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"];
@@ -174,6 +175,8 @@ const MODES: Record<string, Mode> = {
   },
 };
 
+const timeBox = "rounded-lg border border-zinc-300 px-3 py-1.5 font-mono text-sm dark:border-zinc-700";
+
 export default function MediaTool({ preset }: { preset?: string }) {
   const mode = MODES[preset ?? ""] ?? MODES["video-compress"];
   const player = useRef<HTMLMediaElement | null>(null);
@@ -184,6 +187,7 @@ export default function MediaTool({ preset }: { preset?: string }) {
     ...(mode.trim ? { start: "0", end: "30" } : {}),
   }));
   const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [out, setOut] = useState<{ blob: Blob; name: string } | null>(null);
@@ -198,6 +202,15 @@ export default function MediaTool({ preset }: { preset?: string }) {
   function add(list: File[]) {
     setFiles((old) => (mode.multiple ? [...old, ...list] : [list[0]]));
     setDuration(0);
+    setCurrent(0);
+    setOut(null);
+    setError(null);
+  }
+
+  function clearFile() {
+    setFiles([]);
+    setDuration(0);
+    setCurrent(0);
     setOut(null);
     setError(null);
   }
@@ -212,6 +225,7 @@ export default function MediaTool({ preset }: { preset?: string }) {
   function seek(t: number) {
     stopAt.current = null;
     if (player.current) player.current.currentTime = t;
+    setCurrent(t);
   }
 
   function setStart(v: number) {
@@ -235,6 +249,8 @@ export default function MediaTool({ preset }: { preset?: string }) {
   }
 
   function onTime(t: number) {
+    if (!mode.trim) return;
+    setCurrent(t);
     if (stopAt.current !== null && t >= stopAt.current) {
       player.current?.pause();
       stopAt.current = null;
@@ -299,32 +315,38 @@ export default function MediaTool({ preset }: { preset?: string }) {
                 onTimeUpdate={(e) => onTime(e.currentTarget.currentTime)}
                 className="w-full" />
             ))}
+
+            {mode.trim && duration > 0 && (
+              <>
+                <TrimBar file={files[0]} video={mode.input === "video"} duration={duration}
+                  start={start} end={end} current={current}
+                  onStart={setStart} onEnd={setEnd} onSeek={seek} />
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                  <span className="text-zinc-500">Cut from</span>
+                  <span className={timeBox}>{clock(start)}</span>
+                  <span className="text-zinc-500">to</span>
+                  <span className={timeBox}>{clock(end)}</span>
+                  <span className="text-zinc-500">
+                    Final output: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{clock(Math.max(0, end - start))}</span>
+                  </span>
+                  <Button variant="ghost" className="ml-auto" onClick={playSelection}>▶ Play selection</Button>
+                </div>
+                <p className="text-xs text-zinc-500">Drag the yellow handles to choose the part to keep. Click the strip to jump to a moment.</p>
+              </>
+            )}
+
             <div className="flex items-center justify-between gap-3 text-sm">
               <div className="min-w-0">
                 <p className="truncate font-medium">{files[0].name}</p>
                 <p className="text-zinc-500">{formatBytes(files[0].size)}</p>
               </div>
-              <Button variant="ghost" onClick={() => { setFiles([]); setDuration(0); setOut(null); setError(null); }}>Change</Button>
+              <Button variant="ghost" onClick={clearFile}>Change</Button>
             </div>
           </>
         )}
       </Panel>
 
       <Panel className="space-y-5 self-start">
-        {mode.trim && duration > 0 && (
-          <>
-            <Field label="Start" hint={clock(start)}>
-              <Range value={start} onChange={setStart} min={0} max={duration} step={0.1} />
-            </Field>
-            <Field label="End" hint={clock(end)}>
-              <Range value={end} onChange={setEnd} min={0} max={duration} step={0.1} />
-            </Field>
-            <p className="text-sm text-zinc-500">
-              Selected: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{clock(Math.max(0, end - start))}</span> of {clock(duration)}
-            </p>
-            <Button variant="ghost" className="w-full" onClick={playSelection}>▶ Play selection</Button>
-          </>
-        )}
         {mode.trim && duration === 0 && files.length > 0 && (
           <>
             <p className="text-sm text-zinc-500">The length of this file couldn't be read, so type the times in seconds.</p>
@@ -338,7 +360,12 @@ export default function MediaTool({ preset }: { preset?: string }) {
             </div>
           </>
         )}
-        {mode.trim && !files.length && <p className="text-sm text-zinc-500">Choose a file and the trim sliders will appear here.</p>}
+        {mode.trim && !files.length && <p className="text-sm text-zinc-500">Choose a file and the trim timeline will appear under the player.</p>}
+        {mode.trim && duration > 0 && (
+          <p className="text-sm text-zinc-500">
+            Keeping <span className="font-semibold text-zinc-900 dark:text-zinc-100">{clock(Math.max(0, end - start))}</span> of {clock(duration)}.
+          </p>
+        )}
 
         {mode.fields.map((f) => (
           <Field key={f.key} label={f.label} hint={f.hint}>
@@ -355,7 +382,7 @@ export default function MediaTool({ preset }: { preset?: string }) {
         {totalSize > 300 * 1024 * 1024 && (
           <p className="text-sm text-amber-600 dark:text-amber-400">This is a large file. It may be slow, or fail on phones.</p>
         )}
-        <Button className="w-full" disabled={!!status || !ready} onClick={run}>{status ? "Working…" : mode.trim ? "Trim" : "Start"}</Button>
+        <Button className="w-full" disabled={!!status || !ready} onClick={run}>{status ? "Working…" : mode.trim ? "Export" : "Start"}</Button>
         {status && <p className="text-sm text-zinc-500">{status} Keep this tab open.</p>}
         {error && <p className="text-sm text-red-500">{error}</p>}
         {out && outUrl && (
