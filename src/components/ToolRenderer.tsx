@@ -14,6 +14,12 @@ const map: Record<ToolComponent, ComponentType<{ preset?: string }>> = {
   convert: dynamic(() => import("@/tools/Converter"), { ssr: false, loading: Loading }),
   filters: dynamic(() => import("@/tools/Filters"), { ssr: false, loading: Loading }),
   watermark: dynamic(() => import("@/tools/Watermark"), { ssr: false, loading: Loading }),
+  passport: dynamic(() => import("@/tools/PassportPhoto"), { ssr: false, loading: Loading }),
+  "form-photo": dynamic(() => import("@/tools/FormPhoto"), { ssr: false, loading: Loading }),
+  blur: dynamic(() => import("@/tools/BlurPixelate"), { ssr: false, loading: Loading }),
+  round: dynamic(() => import("@/tools/RoundCorners"), { ssr: false, loading: Loading }),
+  exif: dynamic(() => import("@/tools/RemoveExif"), { ssr: false, loading: Loading }),
+  color: dynamic(() => import("@/tools/ColorPicker"), { ssr: false, loading: Loading }),
 };
 
 export default function ToolRenderer({ component, preset }: { component: ToolComponent; preset?: string }) {
