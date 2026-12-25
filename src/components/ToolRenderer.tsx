@@ -20,6 +20,15 @@ const map: Record<ToolComponent, ComponentType<{ preset?: string }>> = {
   round: dynamic(() => import("@/tools/RoundCorners"), { ssr: false, loading: Loading }),
   exif: dynamic(() => import("@/tools/RemoveExif"), { ssr: false, loading: Loading }),
   color: dynamic(() => import("@/tools/ColorPicker"), { ssr: false, loading: Loading }),
+  "bg-remove": dynamic(() => import("@/tools/BackgroundRemover"), { ssr: false, loading: Loading }),
+  "img-pdf": dynamic(() => import("@/tools/ImagesToPdf"), { ssr: false, loading: Loading }),
+  "pdf-img": dynamic(() => import("@/tools/PdfToImages"), { ssr: false, loading: Loading }),
+  batch: dynamic(() => import("@/tools/BatchProcess"), { ssr: false, loading: Loading }),
+  collage: dynamic(() => import("@/tools/Collage"), { ssr: false, loading: Loading }),
+  text: dynamic(() => import("@/tools/AddText"), { ssr: false, loading: Loading }),
+  base64: dynamic(() => import("@/tools/Base64"), { ssr: false, loading: Loading }),
+  favicon: dynamic(() => import("@/tools/Favicon"), { ssr: false, loading: Loading }),
+  qr: dynamic(() => import("@/tools/QrCode"), { ssr: false, loading: Loading }),
 };
 
 export default function ToolRenderer({ component, preset }: { component: ToolComponent; preset?: string }) {
