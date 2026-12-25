@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+}
+
+.checker {
+  background-image: conic-gradient(#0000000d 25%, transparent 0 50%, #0000000d 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+.dark .checker {
+  background-image: conic-gradient(#ffffff0d 25%, transparent 0 50%, #ffffff0d 0 75%, transparent 0);
+}
